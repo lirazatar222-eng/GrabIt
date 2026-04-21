@@ -12,8 +12,8 @@ local DEBUG_MODE       = true     -- ⚠️ set false before publishing!
 -- ── Configuration ─────────────────────────────────────────────
 local GAME_DURATION    = 5 * 60   -- 300 seconds
 local MIN_PLAYERS      = DEBUG_MODE and 1 or 2   -- 1 in debug, 2 in production
-local COUNTDOWN_TIME   = DEBUG_MODE and 0 or 10  -- instant in debug
-local WAIT_FOR_MORE    = DEBUG_MODE and 0 or 30  -- no wait in debug
+local COUNTDOWN_TIME   = DEBUG_MODE and 0 or 15  -- 15s countdown in production
+local WAIT_FOR_MORE    = 0                        -- skip "waiting for more" phase
 local POST_GAME_WAIT   = 5        -- seconds before lobby opens after game ends
 
 -- ── RemoteEvents ──────────────────────────────────────────────
@@ -293,16 +293,23 @@ local function onPlayerReady(player)
     end
 end
 
+-- ── Daily bonus (from DailyRewards) ──────────────────────────
+local BE_DailyBonus = ReplicatedStorage:WaitForChild("DailyBonus")
+BE_DailyBonus.Event:Connect(function(player, amount)
+    if state ~= "Playing" then return end
+    addScore(player, amount)
+end)
+
 -- ── BindableEvent listeners ───────────────────────────────────
 BE_SetTotalItems.Event:Connect(function(count)
     totalItems = count
 end)
 
-BE_ItemCollected.Event:Connect(function(player)
+BE_ItemCollected.Event:Connect(function(player, points)
     if state ~= "Playing" then return end
     if eliminatedPlayers[player.Name] then return end
     collectedItems = collectedItems + 1
-    addScore(player, 1)
+    addScore(player, points or 1)
     if totalItems > 0 and collectedItems >= totalItems then
         endGame("All items collected!")
     end

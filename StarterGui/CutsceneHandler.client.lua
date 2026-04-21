@@ -1,6 +1,5 @@
 -- ============================================================
--- CutsceneHandler.client.lua
--- Plays intro cutscene on JOIN, then signals lobby to appear
+-- CutsceneHandler.client.lua  —  BRAINROT EDITION 🗿
 -- ============================================================
 
 local Players           = game:GetService("Players")
@@ -14,9 +13,9 @@ local GameEvents      = ReplicatedStorage:WaitForChild("GameEvents")
 local RE_GameStarted  = GameEvents:WaitForChild("GameStarted")
 local RE_CutsceneDone = GameEvents:WaitForChild("CutsceneDone")
 
--- Signal for GameHUD to wait on before showing lobby
+-- Signal for DailyRewards / lobby to wait on
 local introComplete = Instance.new("BindableEvent")
-introComplete.Name  = "IntroComplete"
+introComplete.Name   = "IntroComplete"
 introComplete.Parent = playerGui
 
 -- ── Typewriter ────────────────────────────────────────────────
@@ -28,10 +27,11 @@ local function typewrite(label, text, speed)
     end
 end
 
--- ── Draw scary NPC using UI frames ────────────────────────────
-local function buildNPCGui(parent)
-    local BLACK = Color3.fromRGB(10, 10, 10)
-    local NEON  = Color3.fromRGB(255, 60, 60)
+-- ── Build the Sigma / Brainrot NPC from UI frames ─────────────
+local function buildBrainrotNPC(parent)
+    local STONE  = Color3.fromRGB(80,  75,  70)   -- sigma stone grey
+    local YELLOW = Color3.fromRGB(255, 210,  0)   -- sigma eyes
+    local GOLD   = Color3.fromRGB(255, 180,  0)
 
     local function rect(x, y, w, h, color, zi)
         local f = Instance.new("Frame")
@@ -44,41 +44,56 @@ local function buildNPCGui(parent)
         return f
     end
 
-    rect( 0, -50,  80, 130, BLACK)           -- body
-    rect( 0, -80, 130,  50, BLACK)           -- shoulders
-    rect( 0,-120,  30,  30, BLACK)           -- neck
-    rect( 0,-165,  90,  80, BLACK)           -- head
-    rect( 0,-215, 130,  15, BLACK)           -- hat brim
-    rect( 0,-255,  75,  80, BLACK)           -- hat top
-    local eyeL = rect(-22,-170, 18, 14, NEON) -- left eye
-    rect( 22,-170,  18,  14, NEON)           -- right eye
-    rect(-15,-140,  12,   6, NEON)           -- mouth L
-    rect(  0,-136,  12,   6, NEON)           -- mouth M
-    rect( 15,-140,  12,   6, NEON)           -- mouth R
-    rect(-90, -30,  50,  18, BLACK)          -- left arm
-    rect( 90, -30,  50,  18, BLACK)          -- right arm
-    rect(-118,-20,  16,  10, NEON)           -- left claw 1
-    rect(-118,-36,  10,  10, NEON)           -- left claw 2
-    rect(-118,-50,  12,  10, NEON)           -- left claw 3
-    rect( 118,-20,  16,  10, NEON)           -- right claw 1
-    rect( 118,-36,  10,  10, NEON)           -- right claw 2
-    rect( 118,-50,  12,  10, NEON)           -- right claw 3
-    rect(-30,  80,  30,  60, BLACK)          -- cape left
-    rect( 30,  80,  30,  60, BLACK)          -- cape right
-    rect(  0,  60,  50,  60, BLACK)          -- cape center
+    -- Body
+    rect(  0,  -20,  90, 140, STONE)           -- torso
+    rect(  0,  -80, 140,  50, STONE)           -- shoulders
+    rect(  0, -115,  35,  30, STONE)           -- neck
+    -- Head (wide sigma head)
+    rect(  0, -175, 110,  95, STONE)           -- head
+    -- Crown 👑
+    rect(-38, -238,  22,  40, GOLD)            -- crown spike L
+    rect(  0, -248,  22,  50, GOLD)            -- crown spike M
+    rect( 38, -238,  22,  40, GOLD)            -- crown spike R
+    rect(  0, -218, 110,  12, GOLD)            -- crown base
+    -- Sigma eyes (wide flat stare)
+    local eyeL = rect(-28, -178,  32,  18, YELLOW)
+    local eyeR = rect( 28, -178,  32,  18, YELLOW)
+    -- Sigma pupils (dark)
+    rect(-28, -178,  14,  10, Color3.fromRGB(20,15,10))
+    rect( 28, -178,  14,  10, Color3.fromRGB(20,15,10))
+    -- Flat mouth (sigma)
+    rect(  0, -148,  55,   8, STONE)
+    rect(-20, -148,  12,  14, Color3.fromRGB(40,35,30))
+    rect( 20, -148,  12,  14, Color3.fromRGB(40,35,30))
+    -- Arms
+    rect(-95,  -15,  50,  20, STONE)           -- left arm
+    rect( 95,  -15,  50,  20, STONE)           -- right arm
+    -- Hands (fists)
+    rect(-122, -15,  20,  28, STONE)
+    rect( 122, -15,  20,  28, STONE)
+    -- 🗿 text on chest
+    local chest = rect(0, -10, 60, 36, Color3.fromRGB(60,56,52))
+    local chestLbl = Instance.new("TextLabel")
+    chestLbl.Size              = UDim2.new(1,0,1,0)
+    chestLbl.BackgroundTransparency = 1
+    chestLbl.Text              = "🗿"
+    chestLbl.TextScaled        = true
+    chestLbl.Font              = Enum.Font.GothamBold
+    chestLbl.ZIndex            = 43
+    chestLbl.Parent            = chest
 
-    -- eye glow
+    -- Eye glow
     local glow = Instance.new("Frame")
-    glow.Position         = UDim2.new(0.5, -60, 0.5, -183)
-    glow.Size             = UDim2.new(0, 120, 0, 50)
-    glow.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
-    glow.BackgroundTransparency = 0.6
-    glow.BorderSizePixel  = 0
-    glow.ZIndex           = 41
-    glow.Parent           = parent
+    glow.Position              = UDim2.new(0.5, -75, 0.5, -192)
+    glow.Size                  = UDim2.new(0, 150, 0, 44)
+    glow.BackgroundColor3      = Color3.fromRGB(255, 200, 0)
+    glow.BackgroundTransparency = 0.55
+    glow.BorderSizePixel       = 0
+    glow.ZIndex                = 41
+    glow.Parent                = parent
     local gc = Instance.new("UICorner"); gc.CornerRadius = UDim.new(0.5,0); gc.Parent = glow
 
-    return eyeL
+    return eyeL, eyeR
 end
 
 -- ── Run the cutscene ──────────────────────────────────────────
@@ -90,27 +105,27 @@ local function runCutscene()
     sg.DisplayOrder   = 100
     sg.Parent         = playerGui
 
-    -- Dark background
+    -- Background (dark + slight green tint — sigma vibe)
     local bg = Instance.new("Frame")
     bg.Size             = UDim2.new(1,0,1,0)
-    bg.BackgroundColor3 = Color3.fromRGB(4, 0, 8)
+    bg.BackgroundColor3 = Color3.fromRGB(8, 10, 6)
     bg.BorderSizePixel  = 0
     bg.ZIndex           = 40
     bg.Parent           = sg
 
-    -- Red fog at bottom
+    -- Gold fog at bottom
     local fog = Instance.new("Frame")
     fog.Size             = UDim2.new(1,0,0.3,0)
     fog.Position         = UDim2.new(0,0,0.7,0)
-    fog.BackgroundColor3 = Color3.fromRGB(100,0,0)
-    fog.BackgroundTransparency = 0.5
+    fog.BackgroundColor3 = Color3.fromRGB(180, 140, 0)
+    fog.BackgroundTransparency = 0.55
     fog.BorderSizePixel  = 0
     fog.ZIndex           = 41
     fog.Parent           = sg
     local fc = Instance.new("UIGradient")
     fc.Transparency = NumberSequence.new({
-        NumberSequenceKeypoint.new(0,1),
-        NumberSequenceKeypoint.new(1,0),
+        NumberSequenceKeypoint.new(0, 1),
+        NumberSequenceKeypoint.new(1, 0),
     })
     fc.Rotation = -90
     fc.Parent   = fog
@@ -134,49 +149,53 @@ local function runCutscene()
     -- NPC container (slides in from left)
     local npcContainer = Instance.new("Frame")
     npcContainer.Size                 = UDim2.new(1,0,1,0)
-    npcContainer.Position             = UDim2.new(-0.35,0,0,0)
+    npcContainer.Position             = UDim2.new(-0.38,0,0,0)
     npcContainer.BackgroundTransparency = 1
     npcContainer.ZIndex               = 41
     npcContainer.Parent               = sg
 
-    local eyeRef = buildNPCGui(npcContainer)
+    local eyeL, eyeR = buildBrainrotNPC(npcContainer)
 
     -- Slide NPC in
     TweenService:Create(npcContainer,
         TweenInfo.new(0.7, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-        {Position = UDim2.new(-0.15,0,0,0)}):Play()
+        { Position = UDim2.new(-0.14,0,0,0) }):Play()
 
-    -- Eye pulse
+    -- Eye pulse (sigma stare)
     local eyePulse = true
     task.spawn(function()
         while eyePulse do
-            TweenService:Create(eyeRef, TweenInfo.new(0.4),
-                {BackgroundColor3 = Color3.fromRGB(255,255,100)}):Play()
-            task.wait(0.4)
-            TweenService:Create(eyeRef, TweenInfo.new(0.4),
-                {BackgroundColor3 = Color3.fromRGB(220,30,30)}):Play()
-            task.wait(0.4)
+            TweenService:Create(eyeL, TweenInfo.new(0.5),
+                { BackgroundColor3 = Color3.fromRGB(255, 255, 80) }):Play()
+            TweenService:Create(eyeR, TweenInfo.new(0.5),
+                { BackgroundColor3 = Color3.fromRGB(255, 255, 80) }):Play()
+            task.wait(0.5)
+            TweenService:Create(eyeL, TweenInfo.new(0.5),
+                { BackgroundColor3 = Color3.fromRGB(220, 160, 0) }):Play()
+            TweenService:Create(eyeR, TweenInfo.new(0.5),
+                { BackgroundColor3 = Color3.fromRGB(220, 160, 0) }):Play()
+            task.wait(0.5)
         end
     end)
 
     -- Dialog box
     local dialogBox = Instance.new("Frame")
-    dialogBox.Size                 = UDim2.new(0.42,0,0,140)
-    dialogBox.Position             = UDim2.new(0.55,0,0.5,-70)
-    dialogBox.BackgroundColor3     = Color3.fromRGB(8,2,15)
+    dialogBox.Size                 = UDim2.new(0.42,0,0,200)
+    dialogBox.Position             = UDim2.new(0.54,0,0.5,-100)
+    dialogBox.BackgroundColor3     = Color3.fromRGB(10, 12, 6)
     dialogBox.BackgroundTransparency = 0.1
     dialogBox.BorderSizePixel      = 0
     dialogBox.ZIndex               = 45
     dialogBox.Parent               = sg
     local dc = Instance.new("UICorner"); dc.CornerRadius = UDim.new(0,12); dc.Parent = dialogBox
-    local ds = Instance.new("UIStroke"); ds.Color = Color3.fromRGB(200,30,30); ds.Thickness = 2.5; ds.Parent = dialogBox
+    local ds = Instance.new("UIStroke"); ds.Color = Color3.fromRGB(255, 210, 0); ds.Thickness = 2.5; ds.Parent = dialogBox
 
     local nameLabel = Instance.new("TextLabel")
     nameLabel.Size                   = UDim2.new(1,-16,0,36)
     nameLabel.Position               = UDim2.new(0,8,0,8)
     nameLabel.BackgroundTransparency = 1
-    nameLabel.Text                   = "☠  THE COLLECTOR"
-    nameLabel.TextColor3             = Color3.fromRGB(255,50,50)
+    nameLabel.Text                   = "🌯  BURRITO BANDITO"
+    nameLabel.TextColor3             = Color3.fromRGB(255, 210, 0)
     nameLabel.TextScaled             = true
     nameLabel.Font                   = Enum.Font.GothamBold
     nameLabel.TextXAlignment         = Enum.TextXAlignment.Left
@@ -186,17 +205,17 @@ local function runCutscene()
     local divider = Instance.new("Frame")
     divider.Size             = UDim2.new(1,-16,0,2)
     divider.Position         = UDim2.new(0,8,0,46)
-    divider.BackgroundColor3 = Color3.fromRGB(180,20,20)
+    divider.BackgroundColor3 = Color3.fromRGB(200, 160, 0)
     divider.BorderSizePixel  = 0
     divider.ZIndex           = 46
     divider.Parent           = dialogBox
 
     local dialogLabel = Instance.new("TextLabel")
-    dialogLabel.Size                   = UDim2.new(1,-16,0,85)
+    dialogLabel.Size                   = UDim2.new(1,-16,0,145)
     dialogLabel.Position               = UDim2.new(0,8,0,52)
     dialogLabel.BackgroundTransparency = 1
     dialogLabel.Text                   = ""
-    dialogLabel.TextColor3             = Color3.fromRGB(210,210,210)
+    dialogLabel.TextColor3             = Color3.fromRGB(220, 215, 180)
     dialogLabel.TextScaled             = true
     dialogLabel.Font                   = Enum.Font.Gotham
     dialogLabel.TextXAlignment         = Enum.TextXAlignment.Left
@@ -204,73 +223,88 @@ local function runCutscene()
     dialogLabel.ZIndex                 = 46
     dialogLabel.Parent                 = dialogBox
 
-    -- Sounds
-    local collectVoice = Instance.new("Sound")
-    collectVoice.SoundId = "rbxassetid://123849057409625"
-    collectVoice.Volume  = 1
-    collectVoice.Parent  = workspace
-
-    local laugh = Instance.new("Sound")
-    laugh.SoundId = "rbxassetid://153092315"
-    laugh.Volume  = 1.2
-    laugh.Parent  = workspace
+    -- Audio
+    local voice        = Instance.new("Sound")
+    voice.SoundId      = "rbxassetid://123849057409625"
+    voice.Volume       = 1
+    voice.Parent       = workspace
 
     -- ── Sequence ──────────────────────────────────────────────
-    task.wait(0.5)
+    task.wait(0.6)
 
-    collectVoice:Play()
+    -- Wait for audio to load (max 5s) then play
+    local loadWait = 0
+    while not voice.IsLoaded and loadWait < 5 do
+        task.wait(0.1)
+        loadWait = loadWait + 0.1
+    end
+    voice:Play()
+
     typewrite(dialogLabel,
-        "Collect all the items on the map...\nand then bring them to me.\nWe'll meet again!",
-        0.04)
+        "Collect ALL the brainrots on the map\nand bring them to me. Until we meet again.",
+        0.045)
 
-    while collectVoice.IsPlaying do task.wait(0.1) end
+    -- Wait for audio to finish — max 12s so it never gets stuck
+    local voiceStart = tick()
+    while voice.IsPlaying and (tick() - voiceStart) < 12 do
+        task.wait(0.1)
+    end
+    voice:Stop()
 
-    task.wait(0.3)
-    laugh:Play()
+    task.wait(0.4)
 
     -- Screen shake
-    for i = 1, 6 do
-        TweenService:Create(bg, TweenInfo.new(0.08),
-            {Position = UDim2.new(0, math.random(-6,6), 0, math.random(-4,4))}):Play()
-        task.wait(0.08)
+    for _ = 1, 7 do
+        TweenService:Create(bg, TweenInfo.new(0.07),
+            { Position = UDim2.new(0, math.random(-7,7), 0, math.random(-5,5)) }):Play()
+        task.wait(0.07)
     end
-    TweenService:Create(bg, TweenInfo.new(0.1), {Position = UDim2.new(0,0,0,0)}):Play()
+    TweenService:Create(bg, TweenInfo.new(0.1),
+        { Position = UDim2.new(0,0,0,0) }):Play()
 
-    task.wait(1.8)
+    -- Quick flash
+    local flash = Instance.new("Frame")
+    flash.Size             = UDim2.new(1,0,1,0)
+    flash.BackgroundColor3 = Color3.fromRGB(255, 220, 0)
+    flash.BackgroundTransparency = 0
+    flash.BorderSizePixel  = 0
+    flash.ZIndex           = 55
+    flash.Parent           = sg
+    TweenService:Create(flash, TweenInfo.new(0.3),
+        { BackgroundTransparency = 1 }):Play()
+    task.delay(0.32, function() flash:Destroy() end)
 
-    -- Fade everything out
+    task.wait(1.4)
+
+    -- Fade out
     eyePulse = false
-    TweenService:Create(bg,          TweenInfo.new(0.6), {BackgroundTransparency=1}):Play()
-    TweenService:Create(fog,         TweenInfo.new(0.6), {BackgroundTransparency=1}):Play()
-    TweenService:Create(topBar,      TweenInfo.new(0.4), {BackgroundTransparency=1}):Play()
-    TweenService:Create(botBar,      TweenInfo.new(0.4), {BackgroundTransparency=1}):Play()
-    TweenService:Create(npcContainer,TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.In),
-        {Position = UDim2.new(-0.35,0,0,0)}):Play()
-    TweenService:Create(dialogBox,   TweenInfo.new(0.4), {BackgroundTransparency=1}):Play()
+    TweenService:Create(bg,           TweenInfo.new(0.55), { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(fog,          TweenInfo.new(0.55), { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(topBar,       TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(botBar,       TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+    TweenService:Create(npcContainer, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.In),
+        { Position = UDim2.new(-0.38,0,0,0) }):Play()
+    TweenService:Create(dialogBox,    TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
     for _, child in ipairs(dialogBox:GetChildren()) do
         if child:IsA("TextLabel") then
-            TweenService:Create(child, TweenInfo.new(0.4), {TextTransparency=1}):Play()
+            TweenService:Create(child, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
         elseif child:IsA("Frame") then
-            TweenService:Create(child, TweenInfo.new(0.4), {BackgroundTransparency=1}):Play()
+            TweenService:Create(child, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
         end
     end
 
-    task.wait(0.7)
+    task.delay(2, function() voice:Destroy() end)
+    task.wait(0.6)
     sg:Destroy()
-    task.delay(2, function()
-        collectVoice:Destroy()
-        laugh:Destroy()
-    end)
 
-    -- Signal lobby to appear (intro on join) or teleport to game (game start)
     introComplete:Fire()
-    RE_CutsceneDone:FireServer()  -- tells server: cutscene done, teleport me to game map
+    RE_CutsceneDone:FireServer()
 end
 
--- ── Run after PLAY is pressed (on game start) ────────────────
-local GameEvents     = ReplicatedStorage:WaitForChild("GameEvents")
-local RE_GameStarted = GameEvents:WaitForChild("GameStarted")
+-- ── Trigger on game start ─────────────────────────────────────
+local GameEvents2     = ReplicatedStorage:WaitForChild("GameEvents")
+local RE_GameStarted2 = GameEvents2:WaitForChild("GameStarted")
 
-RE_GameStarted.OnClientEvent:Connect(function()
+RE_GameStarted2.OnClientEvent:Connect(function()
     task.spawn(runCutscene)
 end)

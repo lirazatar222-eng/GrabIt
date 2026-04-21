@@ -67,8 +67,8 @@ end
 
 local lobbyScreen               = Instance.new("Frame")
 lobbyScreen.Size                = UDim2.new(1, 0, 1, 0)
-lobbyScreen.BackgroundColor3    = Color3.fromRGB(8, 8, 20)
-lobbyScreen.BackgroundTransparency = 1
+lobbyScreen.BackgroundColor3    = Color3.fromRGB(5, 5, 18)
+lobbyScreen.BackgroundTransparency = 0.45
 lobbyScreen.BorderSizePixel     = 0
 lobbyScreen.Visible             = true
 lobbyScreen.ZIndex              = 5
@@ -121,40 +121,73 @@ countdownLabel.ZIndex           = 6
 countdownLabel.Parent           = lobbyScreen
 addOutline(countdownLabel)
 
--- ── HOW TO PLAY title ─────────────────────────────────────────
-local rulesTitle                = Instance.new("TextLabel")
-rulesTitle.Size                 = UDim2.new(0.5, 0, 0, 36)
-rulesTitle.Position             = UDim2.new(0.25, 0, 0.40, 0)
-rulesTitle.BackgroundTransparency = 1
-rulesTitle.Text                 = "HOW TO PLAY"
-rulesTitle.TextColor3           = Color3.fromRGB(255, 220, 0)
-rulesTitle.TextScaled           = true
-rulesTitle.Font                 = Enum.Font.GothamBold
-rulesTitle.ZIndex               = 6
-rulesTitle.Parent               = lobbyScreen
+-- ── HOW TO PLAY panel ────────────────────────────────────────
+local rulesPanel                    = Instance.new("Frame")
+rulesPanel.Size                     = UDim2.new(0.54, 0, 0, 260)
+rulesPanel.Position                 = UDim2.new(0.23, 0, 0.38, 0)
+rulesPanel.BackgroundColor3         = Color3.fromRGB(10, 8, 30)
+rulesPanel.BackgroundTransparency   = 0.25
+rulesPanel.BorderSizePixel          = 0
+rulesPanel.ZIndex                   = 6
+rulesPanel.Parent                   = lobbyScreen
+local rpc = Instance.new("UICorner"); rpc.CornerRadius = UDim.new(0, 14); rpc.Parent = rulesPanel
+local rps = Instance.new("UIStroke"); rps.Color = Color3.fromRGB(255, 210, 0); rps.Thickness = 2; rps.Parent = rulesPanel
+
+-- Title inside panel
+local rulesTitle                    = Instance.new("TextLabel")
+rulesTitle.Size                     = UDim2.new(1, 0, 0, 38)
+rulesTitle.Position                 = UDim2.new(0, 0, 0, 6)
+rulesTitle.BackgroundTransparency   = 1
+rulesTitle.Text                     = "⚔  HOW TO PLAY  ⚔"
+rulesTitle.TextColor3               = Color3.fromRGB(255, 215, 0)
+rulesTitle.TextScaled               = true
+rulesTitle.Font                     = Enum.Font.GothamBold
+rulesTitle.ZIndex                   = 7
+rulesTitle.Parent                   = rulesPanel
 addOutline(rulesTitle)
 
--- ── Rules list ───────────────────────────────────────────────
+-- Divider line
+local div = Instance.new("Frame")
+div.Size             = UDim2.new(0.85, 0, 0, 2)
+div.Position         = UDim2.new(0.075, 0, 0, 48)
+div.BackgroundColor3 = Color3.fromRGB(255, 210, 0)
+div.BackgroundTransparency = 0.4
+div.BorderSizePixel  = 0
+div.ZIndex           = 7
+div.Parent           = rulesPanel
+
+-- Rules: { text, bgColor, textColor }
 local rules = {
-    "⭐  Collect items to score points",
-    "💀  Touch a red skull and you are OUT",
-    "🏆  Special items give 10 points each",
-    "⚡  Last player standing wins instantly",
-    "⏱  Most points when time runs out wins",
+    { "🚽   Walk over brainrots to score",        Color3.fromRGB(30, 80, 20),   Color3.fromRGB(120, 255, 80)  },
+    { "☠️   L + RATIO = you are OUT",             Color3.fromRGB(80, 15, 15),   Color3.fromRGB(255, 80, 80)   },
+    { "🗿   SIGMA GRINDSET = 10 points",          Color3.fromRGB(70, 55, 0),    Color3.fromRGB(255, 215, 0)   },
+    { "⚡   Last player standing wins",           Color3.fromRGB(0,  55, 80),   Color3.fromRGB(80, 210, 255)  },
+    { "⏱   Most points when time ends wins",     Color3.fromRGB(55, 25, 70),   Color3.fromRGB(200, 120, 255) },
 }
-for i, rule in ipairs(rules) do
-    local r                     = Instance.new("TextLabel")
-    r.Size                      = UDim2.new(0.6, 0, 0, 28)
-    r.Position                  = UDim2.new(0.2, 0, 0.47 + (i-1) * 0.09, 0)
-    r.BackgroundTransparency    = 1
-    r.Text                      = rule
-    r.TextColor3                = Color3.fromRGB(255, 255, 255)
-    r.TextScaled                = true
-    r.Font                      = Enum.Font.Gotham
-    r.TextXAlignment            = Enum.TextXAlignment.Left
-    r.ZIndex                    = 6
-    r.Parent                    = lobbyScreen
-    addOutline(r)
+
+for i, data in ipairs(rules) do
+    local row                       = Instance.new("Frame")
+    row.Size                        = UDim2.new(0.88, 0, 0, 32)
+    row.Position                    = UDim2.new(0.06, 0, 0, 54 + (i-1) * 38)
+    row.BackgroundColor3            = data[2]
+    row.BackgroundTransparency      = 0.3
+    row.BorderSizePixel             = 0
+    row.ZIndex                      = 7
+    row.Parent                      = rulesPanel
+    local rc = Instance.new("UICorner"); rc.CornerRadius = UDim.new(0, 8); rc.Parent = row
+
+    local lbl                       = Instance.new("TextLabel")
+    lbl.Size                        = UDim2.new(1, -10, 1, 0)
+    lbl.Position                    = UDim2.new(0, 8, 0, 0)
+    lbl.BackgroundTransparency      = 1
+    lbl.Text                        = data[1]
+    lbl.TextColor3                  = data[3]
+    lbl.TextScaled                  = true
+    lbl.Font                        = Enum.Font.GothamBold
+    lbl.TextXAlignment              = Enum.TextXAlignment.Left
+    lbl.ZIndex                      = 8
+    lbl.Parent                      = row
+    addOutline(lbl)
 end
 
 -- (no PLAY button — game starts automatically when enough players join)
@@ -418,6 +451,61 @@ RE_SpinnerActivated.OnClientEvent:Connect(function()
     speedActiveBadge.Visible  = true
 end)
 
+-- ── Monster chase sound + red vignette ───────────────────────
+local chaseSound          = Instance.new("Sound")
+chaseSound.SoundId        = "rbxassetid://1374761559"   -- heartbeat/pulse (change if needed)
+chaseSound.Volume         = 0.9
+chaseSound.Looped         = true
+chaseSound.RollOffMaxDistance = 0   -- 2D sound (not positional)
+chaseSound.Parent         = workspace
+
+local chaseVignette              = Instance.new("Frame")
+chaseVignette.Size               = UDim2.new(1, 0, 1, 0)
+chaseVignette.BackgroundColor3   = Color3.fromRGB(180, 0, 0)
+chaseVignette.BackgroundTransparency = 1   -- invisible by default
+chaseVignette.BorderSizePixel    = 0
+chaseVignette.ZIndex             = 9
+chaseVignette.Parent             = screenGui
+
+local chaseUIGradient            = Instance.new("UIGradient")
+chaseUIGradient.Transparency     = NumberSequence.new({
+    NumberSequenceKeypoint.new(0,   0.4),   -- edges: semi-opaque red
+    NumberSequenceKeypoint.new(0.4, 0.85),  -- mid: mostly transparent
+    NumberSequenceKeypoint.new(0.5, 1),     -- center: fully transparent
+    NumberSequenceKeypoint.new(0.6, 0.85),
+    NumberSequenceKeypoint.new(1,   0.4),
+})
+chaseUIGradient.Parent = chaseVignette
+
+local chaseActive = false
+
+local function startChaseEffect()
+    if chaseActive then return end
+    chaseActive = true
+    chaseSound:Play()
+    TweenService:Create(chaseVignette, TweenInfo.new(0.4),
+        {BackgroundTransparency = 0}):Play()
+end
+
+local function stopChaseEffect()
+    if not chaseActive then return end
+    chaseActive = false
+    chaseSound:Stop()
+    TweenService:Create(chaseVignette, TweenInfo.new(0.6),
+        {BackgroundTransparency = 1}):Play()
+end
+
+task.spawn(function()
+    local RE_MonsterChase = ReplicatedStorage:WaitForChild("MonsterChase")
+    RE_MonsterChase.OnClientEvent:Connect(function(isChasing)
+        if isChasing then
+            startChaseEffect()
+        else
+            stopChaseEffect()
+        end
+    end)
+end)
+
 -- ── Elimination overlay ───────────────────────────────────────
 local elimOverlay                    = Instance.new("Frame")
 elimOverlay.Size                     = UDim2.new(1,0,1,0)
@@ -527,6 +615,7 @@ end)
 
 RE_PlayerEliminated.OnClientEvent:Connect(function(playerName)
     if playerName == player.Name then
+        stopChaseEffect()   -- stop chase sound when eliminated
         elimOverlay.Visible              = true
         elimOverlay.BackgroundTransparency = 1
         TweenService:Create(elimOverlay, TweenInfo.new(0.6, Enum.EasingStyle.Quad), {
@@ -538,6 +627,21 @@ RE_PlayerEliminated.OnClientEvent:Connect(function(playerName)
 end)
 
 RE_GameEnded.OnClientEvent:Connect(function()
+    stopChaseEffect()   -- stop chase sound when game ends
+
+    -- Play end-game audio
+    local endSound        = Instance.new("Sound")
+    endSound.SoundId      = "rbxassetid://86412379868972"
+    endSound.Volume       = 1
+    endSound.Parent       = workspace
+    local loadWait = 0
+    while not endSound.IsLoaded and loadWait < 5 do
+        task.wait(0.1)
+        loadWait = loadWait + 0.1
+    end
+    endSound:Play()
+    task.delay(15, function() endSound:Destroy() end)
+
     timerLabel.Text        = "GAME OVER"
     timerLabel.TextColor3  = Color3.fromRGB(255,80,80)
     statusLabel.Text       = "Check the scoreboard!"
