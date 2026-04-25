@@ -10,7 +10,6 @@ local RunService        = game:GetService("RunService")
 
 local player        = Players.LocalPlayer
 local GAME_DURATION      = 5 * 60
-local SPINNER_PRODUCT_ID = 0   -- ⚠️ must match BoosterHandler.server.lua
 
 local MarketplaceService  = game:GetService("MarketplaceService")
 
@@ -396,7 +395,7 @@ spinnerBtn.Size                   = UDim2.new(0, 180, 0, 60)
 spinnerBtn.Position               = UDim2.new(1, -192, 1, -80)
 spinnerBtn.BackgroundColor3       = Color3.fromRGB(130, 40, 200)
 spinnerBtn.BorderSizePixel        = 0
-spinnerBtn.Text                   = "⚡ SPEED UP\n29 Robux"
+spinnerBtn.Text                   = "⚡ SPEED UP"
 spinnerBtn.TextColor3             = Color3.fromRGB(255, 255, 255)
 spinnerBtn.TextScaled             = true
 spinnerBtn.Font                   = Enum.Font.GothamBold
@@ -438,26 +437,29 @@ speedActiveLabel.ZIndex           = 6
 speedActiveLabel.Parent           = speedActiveBadge
 
 spinnerBtn.MouseButton1Click:Connect(function()
-    if SPINNER_PRODUCT_ID == 0 then
-        -- Debug mode: free boost for testing
+    -- Read the product ID that BoosterHandler resolved at startup
+    local idValue = ReplicatedStorage:FindFirstChild("SpeedUpProductId")
+    local productId = idValue and idValue.Value or 0
+    if productId == 0 then
+        -- ID not found yet (or product not configured) — free debug boost
         RE_DebugBoost:FireServer()
     else
-        MarketplaceService:PromptProductPurchase(player, SPINNER_PRODUCT_ID)
+        -- Open the real Roblox purchase dialog
+        MarketplaceService:PromptProductPurchase(player, productId)
     end
 end)
 
+-- Fired on purchase AND on join if player already owns the boost
 RE_SpinnerActivated.OnClientEvent:Connect(function()
-    spinnerBtn.Visible        = false
-    speedActiveBadge.Visible  = true
+    spinnerBtn.Visible        = false   -- hide buy button permanently
+    speedActiveBadge.Visible  = true    -- show "SPEED ACTIVE" badge
 end)
 
--- ── Monster chase sound + red vignette ───────────────────────
-local chaseSound          = Instance.new("Sound")
-chaseSound.SoundId        = "rbxassetid://1374761559"   -- heartbeat/pulse (change if needed)
-chaseSound.Volume         = 0.9
-chaseSound.Looped         = true
-chaseSound.RollOffMaxDistance = 0   -- 2D sound (not positional)
-chaseSound.Parent         = workspace
+-- ── Monster chase sound (Scary Strings from Workspace) ───────
+local soundFolder = workspace:WaitForChild("collectVoice"):WaitForChild("Sound Effect Scary")
+local chaseSound  = soundFolder:WaitForChild("Scary Strings")
+chaseSound.Looped  = true
+chaseSound.Volume  = 1
 
 local chaseVignette              = Instance.new("Frame")
 chaseVignette.Size               = UDim2.new(1, 0, 1, 0)
@@ -582,7 +584,7 @@ RE_GameStarted.OnClientEvent:Connect(function()
     scoreFrame.Visible     = true
     minimapFrame.Visible   = true
     elimOverlay.Visible    = false
-    spinnerBtn.Visible     = false  -- hidden until Robux product is configured
+    spinnerBtn.Visible       = true   -- show purchase button when game starts
     speedActiveBadge.Visible = false
     startMinimapTracking()
     timerLabel.Text        = formatTime(GAME_DURATION)
@@ -606,10 +608,15 @@ RE_TimerUpdate.OnClientEvent:Connect(function(secs)
     end
 end)
 
+-- ── Collection sound (Banana collect 8 from Workspace) ───────
+local collectSound = soundFolder:WaitForChild("Banana collect 8")
+collectSound.Volume = 1
+
 RE_ScoreUpdate.OnClientEvent:Connect(function(playerName, score)
     if playerName == player.Name then
         scoreValueLabel.Text = tostring(score)
         flashScore()
+        collectSound:Play()
     end
 end)
 

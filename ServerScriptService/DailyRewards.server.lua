@@ -6,6 +6,10 @@
 local DataStoreService  = game:GetService("DataStoreService")
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService        = game:GetService("RunService")
+
+-- In Studio, skip all DataStore calls to avoid API-access errors
+local IS_STUDIO = RunService:IsStudio()
 
 -- ── Debug flag (match GameManager) ──────────────────────────
 local DEBUG_MODE = false   -- set true to freely claim any day
@@ -22,14 +26,16 @@ local REWARDS = {
     { day=7, type="both",   amount=25, duration=60, icon="🎉", label="+25 Points + Speed 60s!!"  },
 }
 
--- ── DataStore (with Studio fallback) ─────────────────────────
+-- ── DataStore (skipped entirely in Studio to avoid API errors) ───
 local DailyStore
-local storeOk = pcall(function()
-    DailyStore = DataStoreService:GetDataStore("GrabItDaily_v1")
-end)
+if not IS_STUDIO then
+    pcall(function()
+        DailyStore = DataStoreService:GetDataStore("GrabItDaily_v1")
+    end)
+end
 
 local function loadData(player)
-    if not storeOk or not DailyStore then
+    if IS_STUDIO or not DailyStore then
         return { streak = 0, lastClaim = 0 }
     end
     local ok, data = pcall(function()
@@ -39,7 +45,7 @@ local function loadData(player)
 end
 
 local function saveData(player, data)
-    if not storeOk or not DailyStore then return end
+    if IS_STUDIO or not DailyStore then return end
     pcall(function()
         DailyStore:SetAsync("u_" .. player.UserId, data)
     end)

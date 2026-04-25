@@ -1,118 +1,172 @@
 -- ============================================================
 -- BoosterHandler.server.lua
--- Placement: Script inside ServerScriptService
--- Handles the Spinner booster purchase and speed boost logic.
---
--- ⚠️  SETUP REQUIRED:
---   1. Go to Creator Dashboard → your game → Monetization → Developer Products
---   2. Create a product called "Speed Up" priced at 29 Robux
---   3. Copy the Product ID and paste it into SPINNER_PRODUCT_ID below
+-- SpeedUpPack1 — one-time purchase, permanent speed boost.
+-- Purchase is saved to DataStore so it survives server restarts.
 -- ============================================================
 
-local Players             = game:GetService("Players")
-local MarketplaceService  = game:GetService("MarketplaceService")
-local ReplicatedStorage   = game:GetService("ReplicatedStorage")
+local Players            = game:GetService("Players")
+local MarketplaceService = game:GetService("MarketplaceService")
+local ReplicatedStorage  = game:GetService("ReplicatedStorage")
+local DataStoreService   = game:GetService("DataStoreService")
+local RunService         = game:GetService("RunService")
 
--- ── ⚠️  SET THIS to your actual Developer Product ID ─────────
-local SPINNER_PRODUCT_ID  = 0         -- replace with your real product ID
--- ─────────────────────────────────────────────────────────────
+local IS_STUDIO   = RunService:IsStudio()
+local BOOST_SPEED = 48     -- 3× the default WalkSpeed of 16
 
-local BOOST_SPEED         = 48        -- boosted WalkSpeed (default is 16, ~3× faster)
-local NORMAL_SPEED        = 16
+-- ── DataStore (skipped in Studio) ────────────────────────────
+local PurchaseStore
+if not IS_STUDIO then
+    pcall(function()
+        PurchaseStore = DataStoreService:GetDataStore("GrabItPurchases_v1")
+    end)
+end
 
--- ── RemoteEvent: tell the client they got the boost ──────────
+local function hasPurchased(userId)
+    if IS_STUDIO or not PurchaseStore then return false end
+    local ok, val = pcall(function()
+        return PurchaseStore:GetAsync("speedUp_" .. userId)
+    end)
+    return ok and val == true
+end
+
+local function savePurchase(userId)
+    if IS_STUDIO or not PurchaseStore then return end
+    pcall(function()
+        PurchaseStore:SetAsync("speedUp_" .. userId, true)
+    end)
+end
+
+-- ── Product ID (resolved at runtime by name lookup) ──────────
+local SPINNER_PRODUCT_ID = 0
+
+local speedUpIdValue       = Instance.new("IntValue")
+speedUpIdValue.Name        = "SpeedUpProductId"
+speedUpIdValue.Value       = 0
+speedUpIdValue.Parent      = ReplicatedStorage
+
+task.spawn(function()
+    local ok, pages = pcall(function()
+        return MarketplaceService:GetDeveloperProductsAsync()
+    end)
+    if not ok then
+        warn("[BoosterHandler] Failed to fetch developer products: " .. tostring(pages))
+        return
+    end
+    while true do
+        for _, product in ipairs(pages:GetCurrentPage()) do
+            if product.Name == "SpeedUpPack1" then
+                SPINNER_PRODUCT_ID   = product.ProductId
+                speedUpIdValue.Value = product.ProductId
+                print("[BoosterHandler] Found SpeedUpPack1 — Product ID: " .. SPINNER_PRODUCT_ID)
+                return
+            end
+        end
+        if pages.IsFinished then
+            warn("[BoosterHandler] 'SpeedUpPack1' not found on Creator Dashboard.")
+            return
+        end
+        pages:AdvanceToNextPageAsync()
+    end
+end)
+
+-- ── RemoteEvents ──────────────────────────────────────────────
 local GameEvents          = ReplicatedStorage:WaitForChild("GameEvents")
+
 local RE_SpinnerActivated = Instance.new("RemoteEvent")
 RE_SpinnerActivated.Name  = "SpinnerActivated"
 RE_SpinnerActivated.Parent = GameEvents
 
--- ── Debug RemoteEvent: free boost when Product ID not set ────
 local RE_DebugBoost       = Instance.new("RemoteEvent")
 RE_DebugBoost.Name        = "DebugBoost"
 RE_DebugBoost.Parent      = GameEvents
 
--- Track which players have the boost this round
-local boostedPlayers = {}   -- [userId] = true
+-- ── In-memory set of players who own the boost ───────────────
+local ownersThisSession = {}   -- [userId] = true
 
--- ── Apply speed to character ──────────────────────────────────
+-- ── Apply permanent speed boost ───────────────────────────────
 local function applyBoost(player)
-    boostedPlayers[player.UserId] = true
+    ownersThisSession[player.UserId] = true
     local character = player.Character
     if character then
-        local humanoid = character:FindFirstChildOfClass("Humanoid")
-        if humanoid then
-            humanoid.WalkSpeed = BOOST_SPEED
-        end
+        local hum = character:FindFirstChildOfClass("Humanoid")
+        if hum then hum.WalkSpeed = BOOST_SPEED end
     end
+    -- Tell client to hide the buy button permanently
     RE_SpinnerActivated:FireClient(player)
-    print("[Booster] Speed Up activated for " .. player.Name)
+    print("[BoosterHandler] Permanent speed active for " .. player.Name)
 end
 
--- Re-apply boost when character respawns mid-game
+-- ── Re-apply on every respawn ─────────────────────────────────
+local function hookCharacter(player, character)
+    if not ownersThisSession[player.UserId] then return end
+    task.wait(0.1)
+    local hum = character:WaitForChild("Humanoid", 5)
+    if hum then hum.WalkSpeed = BOOST_SPEED end
+end
+
 Players.PlayerAdded:Connect(function(player)
-    player.CharacterAdded:Connect(function(character)
-        if boostedPlayers[player.UserId] then
-            task.wait(0.1)  -- wait for Humanoid to load
-            local humanoid = character:WaitForChild("Humanoid", 5)
-            if humanoid then
-                humanoid.WalkSpeed = BOOST_SPEED
-            end
+    -- Check DataStore on join
+    task.spawn(function()
+        if hasPurchased(player.UserId) then
+            applyBoost(player)
         end
+    end)
+    player.CharacterAdded:Connect(function(character)
+        hookCharacter(player, character)
     end)
 end)
 
--- Also handle players already in the game
+-- Handle players already in server when script loads
 for _, player in ipairs(Players:GetPlayers()) do
-    player.CharacterAdded:Connect(function(character)
-        if boostedPlayers[player.UserId] then
-            task.wait(0.1)
-            local humanoid = character:WaitForChild("Humanoid", 5)
-            if humanoid then
-                humanoid.WalkSpeed = BOOST_SPEED
-            end
+    task.spawn(function()
+        if hasPurchased(player.UserId) then
+            applyBoost(player)
         end
+    end)
+    player.CharacterAdded:Connect(function(character)
+        hookCharacter(player, character)
     end)
 end
 
--- Reset all boosts when lobby opens (new round)
+-- ── Lobby reset — keep speed for permanent owners ─────────────
 local gameStateValue = ReplicatedStorage:WaitForChild("GameState")
 gameStateValue.Changed:Connect(function(newState)
-    if newState == "Lobby" then
-        boostedPlayers = {}
-        -- Reset WalkSpeed for all players
-        for _, player in ipairs(Players:GetPlayers()) do
-            local character = player.Character
-            if character then
-                local humanoid = character:FindFirstChildOfClass("Humanoid")
-                if humanoid then
-                    humanoid.WalkSpeed = NORMAL_SPEED
-                end
-            end
+    if newState ~= "Lobby" then return end
+    for _, player in ipairs(Players:GetPlayers()) do
+        local character = player.Character
+        if not character then continue end
+        local hum = character:FindFirstChildOfClass("Humanoid")
+        if not hum then continue end
+        if ownersThisSession[player.UserId] then
+            hum.WalkSpeed = BOOST_SPEED   -- keep boost for owners
+        else
+            hum.WalkSpeed = 16            -- reset for non-owners
         end
     end
 end)
 
--- ── Debug: free boost (only works when Product ID is 0) ──────
+-- ── Debug: free boost in Studio ───────────────────────────────
 RE_DebugBoost.OnServerEvent:Connect(function(player)
-    if SPINNER_PRODUCT_ID ~= 0 then return end  -- disabled in production
+    if SPINNER_PRODUCT_ID ~= 0 then return end
     applyBoost(player)
-    print("[Booster] DEBUG free boost granted to " .. player.Name)
+    print("[BoosterHandler] DEBUG free boost for " .. player.Name)
 end)
 
 -- ── Handle purchase receipt ───────────────────────────────────
 MarketplaceService.ProcessReceipt = function(receiptInfo)
-    if receiptInfo.ProductId ~= SPINNER_PRODUCT_ID then
+    if SPINNER_PRODUCT_ID == 0 or receiptInfo.ProductId ~= SPINNER_PRODUCT_ID then
         return Enum.ProductPurchaseDecision.NotProcessedYet
     end
 
+    -- Save permanently so it survives restarts
+    savePurchase(receiptInfo.PlayerId)
+
     local player = Players:GetPlayerByUserId(receiptInfo.PlayerId)
-    if not player then
-        -- Player left — still grant next time they join (for safety return PurchaseGranted)
-        return Enum.ProductPurchaseDecision.PurchaseGranted
+    if player then
+        applyBoost(player)
     end
 
-    applyBoost(player)
     return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
-print("[BoosterHandler] Ready. Spinner product ID: " .. SPINNER_PRODUCT_ID)
+print("[BoosterHandler] Ready.")
